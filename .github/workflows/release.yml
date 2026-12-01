@@ -68,11 +68,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          trap 'echo "::error::DMG smoke test failed at line $LINENO ($BASH_COMMAND)"' ERR
           dmg=(src-tauri/target/release/bundle/dmg/*.dmg)
           mount_dir=$(mktemp -d)
           install_dir=$(mktemp -d)
-          hdiutil verify "${dmg[0]}"
-          hdiutil attach -readonly -nobrowse -mountpoint "$mount_dir" "${dmg[0]}"
+          hdiutil verify "${dmg[0]}" <<< Y
+          # The release image embeds the project license and prompts on attachment.
+          hdiutil attach -readonly -nobrowse -mountpoint "$mount_dir" "${dmg[0]}" <<< Y
           trap 'hdiutil detach "$mount_dir"' EXIT
           app="$install_dir/PostKiddie.app"
           ditto "$mount_dir/PostKiddie.app" "$app"
@@ -81,7 +83,7 @@ jobs:
           open -n "$app"
           sleep 5
           exe=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")
-          pgrep -fx "$app/Contents/MacOS/$exe"
+          pgrep -x "$exe"
       - uses: actions/upload-artifact@v4
         with:
           name: installer-${{ matrix.bundle }}

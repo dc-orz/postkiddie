@@ -63,6 +63,25 @@ jobs:
       - run: pnpm test
       - name: Build installer
         run: pnpm app:build --bundles ${{ matrix.bundle }}
+      - name: Verify and launch the app from the packaged DMG
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          dmg=(src-tauri/target/release/bundle/dmg/*.dmg)
+          mount_dir=$(mktemp -d)
+          install_dir=$(mktemp -d)
+          hdiutil verify "${dmg[0]}"
+          hdiutil attach -readonly -nobrowse -mountpoint "$mount_dir" "${dmg[0]}"
+          trap 'hdiutil detach "$mount_dir"' EXIT
+          app="$install_dir/PostKiddie.app"
+          ditto "$mount_dir/PostKiddie.app" "$app"
+          test -s "$app/Contents/_CodeSignature/CodeResources"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          open -n "$app"
+          sleep 5
+          exe=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")
+          pgrep -fx "$app/Contents/MacOS/$exe"
       - uses: actions/upload-artifact@v4
         with:
           name: installer-${{ matrix.bundle }}

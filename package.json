@@ -1,6 +1,6 @@
 {
   "name": "postkiddie",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "description": "基于本地 Git 目录管理与共享 HTTP 请求的轻量桌面客户端",

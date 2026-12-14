@@ -85,11 +85,17 @@ export function CodeEditor({
     const host = hostRef.current;
     if (!host) return;
 
+    // Tauri 打包时会给 index.html 的首帧样式加 nonce。CodeMirror 的动态样式
+    // 也要带上它，否则 CSP 会拦截行号布局、换行和语法高亮。
+    const styleNonce =
+      host.ownerDocument.head.querySelector<HTMLStyleElement>("style[nonce]")?.nonce;
+
     const view = new EditorView({
       parent: host,
       state: EditorState.create({
         doc: value,
         extensions: [
+          EditorView.cspNonce.of(styleNonce ?? ""),
           lineNumbers(),
           highlightActiveLineGutter(),
           foldGutter(),

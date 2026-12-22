@@ -88,6 +88,8 @@ export function Workbench() {
   // 全局快捷键：保存与发送是最高频的两个动作，不该只能用鼠标
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
+      // 局部快捷键已处理（如 Git 提交框），不要再触发全局动作。
+      if (event.defaultPrevented) return;
       const mod = event.metaKey || event.ctrlKey;
       if (!mod) return;
 
